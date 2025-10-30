@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>File Upload Manager</title>
+  <style>
+    body { font-family: Arial; margin: 40px; }
+    input, button { margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h2>File Upload Manager (Localhost)</h2>
+  <input type="file" id="fileInput">
+  <button id="uploadBtn">Upload</button>
+
+  <div id="message"></div>
+
+  <h3>Uploaded Files</h3>
+  <ul id="fileList"></ul>
+
+<script>
+  const uploadBtn = document.getElementById('uploadBtn');
+  const fileInput = document.getElementById('fileInput');
+  const message = document.getElementById('message');
+  const fileList = document.getElementById('fileList');
+
+  async function loadFiles() {
+    const res = await fetch('/api/files');
+    const data = await res.json();
+    fileList.innerHTML = '';
+    data.files.forEach(f => {
+      const li = document.createElement('li');
+      li.innerHTML = `<a href="${f.url}" target="_blank">${f.name}</a> 
+        <button onclick="deleteFile('${f.name}')">Delete</button>`;
+      fileList.appendChild(li);
+    });
+  }
+
+  uploadBtn.onclick = async () => {
+    const file = fileInput.files[0];
+    if (!file) return alert('Select a file first!');
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    message.textContent = data.success ? '✅ Upload success!' : '❌ Upload failed.';
+    fileInput.value = '';
+    loadFiles();
+  };
+
+  async function deleteFile(filename) {
+    const res = await fetch('/api/files/' + filename, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      loadFiles();
+    }
+  }
+
+  loadFiles();
+</script>
+</body>
+</html>
